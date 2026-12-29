@@ -183,7 +183,7 @@
     const px = player.x + player.w / 2;
     const py = player.y + player.h / 2;
     let nearest = null;
-    let minDist = 70;
+    let minDist = 95;
 
     for (const s of spectroscopes) {
       const pos = getSpectroscopePos(s);
@@ -195,7 +195,11 @@
     }
 
     if (nearest) {
-      nearest.bandIndex = (nearest.bandIndex + 1) % spectralBands.length;
+      if (nearest.bandIndex !== activeBandIndex) {
+        nearest.bandIndex = activeBandIndex;
+      } else {
+        nearest.bandIndex = (nearest.bandIndex + 1) % spectralBands.length;
+      }
       nearest.targetAngle += Math.PI / 3;
       nearest.beam = 1;
       if (nearest.linkedTo >= 0 && spectroscopes[nearest.linkedTo]) {
@@ -248,7 +252,7 @@
     // If clicking near a spectroscope, tune it to the selected light band
     for (const s of spectroscopes) {
       const pos = getSpectroscopePos(s);
-      if (Math.hypot(mouse.x - pos.x, mouse.y - pos.y) < 42) {
+      if (Math.hypot(mouse.x - pos.x, mouse.y - pos.y) < 60) {
         s.bandIndex = activeBandIndex;
         s.targetAngle += Math.PI / 3;
         s.beam = 1;
