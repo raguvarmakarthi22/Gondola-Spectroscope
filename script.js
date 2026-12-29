@@ -906,9 +906,15 @@
       ctx.fill();
       ctx.restore();
 
-      // Interaction prompt when player is nearby
+      // Interaction prompt & auto-match when player is nearby with the matching band
       const dist = Math.hypot(px - pos.x, py - pos.y);
-      if (dist < 70) {
+      if (dist < 95 && activeBandIndex === s.targetBandIndex && s.bandIndex !== s.targetBandIndex) {
+        s.bandIndex = activeBandIndex;
+        s.targetAngle += Math.PI / 3;
+        s.beam = 1;
+        registerActivation();
+      }
+      if (dist < 95) {
         ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
         ctx.beginPath();
         ctx.roundRect(pos.x - 52, pos.y - 42, 104, 20, 6);
