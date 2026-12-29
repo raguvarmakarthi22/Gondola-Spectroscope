@@ -37,6 +37,49 @@
     alpha: 0.25 + rand() * 0.55,
   }));
 
+  // Spectral bands for the cable-sheave spectroscopes
+  const spectralBands = [
+    { name: "H-Alpha", wavelength: "656 nm", color: "#ef4444", glow: "rgba(239, 68, 68, 0.45)" },
+    { name: "Sodium", wavelength: "589 nm", color: "#f59e0b", glow: "rgba(245, 158, 11, 0.45)" },
+    { name: "Magnesium", wavelength: "517 nm", color: "#10b981", glow: "rgba(16, 185, 129, 0.45)" },
+    { name: "H-Beta", wavelength: "486 nm", color: "#38bdf8", glow: "rgba(56, 189, 248, 0.45)" },
+    { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
+  ];
+
+  // Interactive cable-sheave spectroscopes
+  const spectroscopes = [
+    { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetAngle: 0, angle: 0, beam: 0.35 },
+    { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 2, targetAngle: 0, angle: 0, beam: 0.35 },
+    { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35 },
+  ];
+
+  function getSpectroscopePos(s) {
+    const p = platforms[s.platformIndex];
+    return { x: p.x + s.offsetX, y: p.y + s.offsetY };
+  }
+
+  function triggerSpectroscopeInteract() {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+    let nearest = null;
+    let minDist = 70;
+
+    for (const s of spectroscopes) {
+      const pos = getSpectroscopePos(s);
+      const d = Math.hypot(px - pos.x, py - pos.y);
+      if (d < minDist) {
+        minDist = d;
+        nearest = s;
+      }
+    }
+
+    if (nearest) {
+      nearest.bandIndex = (nearest.bandIndex + 1) % spectralBands.length;
+      nearest.targetAngle += Math.PI / 3;
+      nearest.beam = 1;
+    }
+  }
+
   // Input state
   const keys = { left: false, right: false, jump: false };
   let interactPulse = 0;
@@ -50,6 +93,12 @@
     player.standingOn = null;
     player.facing = 1;
     interactPulse = 0;
+    spectroscopes[0].bandIndex = 0;
+    spectroscopes[1].bandIndex = 2;
+    spectroscopes[2].bandIndex = 3;
+    for (const s of spectroscopes) {
+      s.beam = 0.35;
+    }
   }
 
   window.addEventListener("keydown", (e) => {
@@ -61,6 +110,7 @@
     }
     if (e.code === "KeyE" && !e.repeat) {
       interactPulse = 1;
+      triggerSpectroscopeInteract();
     }
     if (e.code === "KeyR" && !e.repeat) {
       restartScene();
@@ -529,6 +579,70 @@
     }
   }
 
+  function drawSpectroscopes(dt) {
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2;
+
+    for (const s of spectroscopes) {
+      s.angle += (s.targetAngle - s.angle) * Math.min(1, dt * 8);
+      if (s.beam > 0.35) {
+        s.beam = Math.max(0.35, s.beam - dt * 0.4);
+      }
+
+      const pos = getSpectroscopePos(s);
+      const band = spectralBands[s.bandIndex];
+
+      // Dispersed spectral light beam
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(pos.x, pos.y, pos.x + 150, pos.y - 90);
+      beamGrad.addColorStop(0, band.glow);
+      beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      ctx.lineTo(pos.x + 150, pos.y - 115);
+      ctx.lineTo(pos.x + 170, pos.y - 45);
+      ctx.closePath();
+      ctx.globalAlpha = s.beam;
+      ctx.fill();
+      ctx.restore();
+
+      // Sheave housing & prism wheel
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(s.angle);
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Prism core
+      ctx.fillStyle = band.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(8, 6);
+      ctx.lineTo(-8, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Interaction prompt when player is nearby
+      const dist = Math.hypot(px - pos.x, py - pos.y);
+      if (dist < 70) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(pos.x - 52, pos.y - 42, 104, 20, 6);
+        ctx.fill();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`[E] ${band.name} (${band.wavelength})`, pos.x, pos.y - 28);
+      }
+    }
+  }
+
   function drawPlayer() {
     const cx = player.x + player.w / 2;
     const cy = player.y + player.h / 2;
@@ -742,6 +856,7 @@
     drawMist(dt);
     drawForegroundHills();
     drawMetallicPlatforms(time);
+    drawSpectroscopes(dt);
     drawPlayer();
 
     // Support pylons
