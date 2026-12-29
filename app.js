@@ -65,8 +65,9 @@
     { x: W - 30, y: 183, w: 16, h: 22 },
   ];
 
-  // Level state (1: Guided Starter, 2: Advanced Challenge)
+  // Level & game state (1: Guided Starter, 2: Advanced Challenge)
   let currentLevel = 1;
+  let gameState = "playing"; // "playing" | "won" | "lost"
 
   // Crosswind system state
   const crosswind = {
@@ -114,6 +115,7 @@
 
   function loadLevel(levelNum) {
     currentLevel = levelNum;
+    gameState = "playing";
     player.x = 46;
     player.y = 190;
     player.vx = 0;
@@ -241,7 +243,7 @@
   let interactPulse = 0;
 
   function restartScene() {
-    loadLevel(currentLevel);
+    loadLevel(gameState === "won" ? 1 : currentLevel);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -702,14 +704,9 @@
       }
     }
 
-    // Respawn on left station if fallen below valley
+    // Lose state when falling outside the playable area
     if (player.y > H + 60) {
-      player.x = 46;
-      player.y = 190;
-      player.vx = 0;
-      player.vy = 0;
-      player.grounded = false;
-      player.standingOn = null;
+      gameState = "lost";
     }
 
     // Walk animation cycle
@@ -1310,7 +1307,9 @@
     }
     updateCrosswind(time);
     updatePlatforms(time);
-    updatePlayer(dt);
+    if (gameState === "playing") {
+      updatePlayer(dt);
+    }
     for (const g of gondolas) {
       g.t += g.speed * g.dir * dt;
       if (g.t > 1.06) g.t = -0.06;
@@ -1345,6 +1344,47 @@
 
     drawSnow(dt);
     drawCrosswind(dt);
+
+    // Check win condition (completing both levels)
+    if (gameState === "playing" && currentLevel === 2 && matchedCount === spectroscopes.length) {
+      gameState = "won";
+    }
+
+    // Victory & Failure overlay screens
+    if (gameState === "won" || gameState === "lost") {
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 9, 19, 0.76)";
+      ctx.fillRect(0, 0, W, H);
+
+      const isWin = gameState === "won";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = isWin ? "#34d399" : "#f87171";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 250, H / 2 - 90, 500, 180, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = isWin ? "#6ee7b7" : "#fca5a5";
+      ctx.font = "800 26px Segoe UI, sans-serif";
+      ctx.fillText(isWin ? "VICTORY!" : "GAME OVER", W / 2, H / 2 - 34);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "500 14px Segoe UI, sans-serif";
+      ctx.fillText(
+        isWin
+          ? "You mastered the Gondola Spectroscope across both levels!"
+          : "You fell outside the playable tramway area.",
+        W / 2,
+        H / 2 + 4
+      );
+
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "600 13px Segoe UI, sans-serif";
+      ctx.fillText(isWin ? "Press [R] to Play Again" : "Press [R] to Retry Level", W / 2, H / 2 + 48);
+      ctx.restore();
+    }
 
     requestAnimationFrame(frame);
   }
