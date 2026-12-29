@@ -199,21 +199,21 @@
     if (e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp") keys.jump = false;
   });
 
-  // Platforms (static cliff stations + moving valley platforms)
+  // Platforms (static cliff stations + moving conveyor platforms)
   const platforms = [
-    { x: 0, y: 245, w: 130, h: 18, type: "station", align: "left", dx: 0, dy: 0 },
-    { x: W - 130, y: 205, w: 130, h: 18, type: "station", align: "right", dx: 0, dy: 0 },
+    { x: 0, y: 245, w: 130, h: 18, type: "station", align: "left", dx: 0, dy: 0, conveyorSpeed: 0 },
+    { x: W - 130, y: 205, w: 130, h: 18, type: "station", align: "right", dx: 0, dy: 0, conveyorSpeed: 0 },
     {
       x: 240, y: 310, w: 140, h: 16, type: "moving",
-      baseX: 240, baseY: 310, rangeX: 110, rangeY: 18, speed: 1.1, phase: 0, dx: 0, dy: 0,
+      baseX: 240, baseY: 310, rangeX: 110, rangeY: 18, speed: 1.1, phase: 0, dx: 0, dy: 0, conveyorSpeed: 55,
     },
     {
       x: 560, y: 280, w: 150, h: 16, type: "moving",
-      baseX: 560, baseY: 280, rangeX: 90, rangeY: 26, speed: 0.9, phase: 1.8, dx: 0, dy: 0,
+      baseX: 560, baseY: 280, rangeX: 90, rangeY: 26, speed: 0.9, phase: 1.8, dx: 0, dy: 0, conveyorSpeed: -60,
     },
     {
       x: 890, y: 245, w: 140, h: 16, type: "moving",
-      baseX: 890, baseY: 245, rangeX: 100, rangeY: 16, speed: 1.25, phase: 3.4, dx: 0, dy: 0,
+      baseX: 890, baseY: 245, rangeX: 100, rangeY: 16, speed: 1.25, phase: 3.4, dx: 0, dy: 0, conveyorSpeed: 65,
     },
   ];
 
@@ -515,10 +515,13 @@
   }
 
   function updatePlayer(dt) {
-    // Carry player with moving platform
+    // Carry player with moving platform & conveyor belt
     if (player.grounded && player.standingOn) {
       player.x += player.standingOn.dx;
       player.y += player.standingOn.dy;
+      if (player.standingOn.conveyorSpeed) {
+        player.x += player.standingOn.conveyorSpeed * platformDir * dt;
+      }
     }
 
     // Horizontal movement with smooth acceleration/friction
@@ -631,6 +634,23 @@
       ctx.beginPath();
       ctx.roundRect(p.x, p.y, p.w, p.h, 4);
       ctx.fill();
+
+      // Animated conveyor belt chevrons on moving platforms
+      if (p.conveyorSpeed) {
+        const dir = Math.sign(p.conveyorSpeed * platformDir);
+        const offset = ((time * Math.abs(p.conveyorSpeed) * dir) % 24 + 24) % 24;
+        ctx.save();
+        ctx.strokeStyle = dir > 0 ? "rgba(56, 189, 248, 0.85)" : "rgba(244, 114, 182, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let cx = p.x + 12 + offset; cx < p.x + p.w - 8; cx += 24) {
+          ctx.moveTo(cx - 4 * dir, p.y + 4);
+          ctx.lineTo(cx + 3 * dir, p.y + p.h / 2);
+          ctx.lineTo(cx - 4 * dir, p.y + p.h - 4);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Metallic safety railing on stations
       if (p.type === "station") {
