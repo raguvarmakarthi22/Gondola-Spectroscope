@@ -37,6 +37,15 @@
     alpha: 0.25 + rand() * 0.55,
   }));
 
+  // Animated clouds
+  const clouds = Array.from({ length: 8 }, (_, i) => ({
+    x: rand() * W,
+    y: 70 + rand() * 170,
+    scale: 0.7 + rand() * 0.85,
+    speed: 10 + rand() * 14,
+    alpha: 0.18 + (i % 3) * 0.08,
+  }));
+
   // Drifting mist clouds
   const mists = Array.from({ length: 7 }, (_, i) => ({
     x: rand() * W,
@@ -214,6 +223,27 @@
     }
   }
 
+  function drawClouds(dt) {
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x - 160 * c.scale > W) c.x = -160 * c.scale;
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = `rgba(241, 245, 255, ${c.alpha})`;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.arc(32, -8, 34, 0, Math.PI * 2);
+      ctx.arc(68, -2, 26, 0, Math.PI * 2);
+      ctx.arc(-30, 4, 22, 0, Math.PI * 2);
+      ctx.arc(92, 6, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function drawMist(dt) {
     for (const m of mists) {
       m.x += m.speed * dt;
@@ -265,6 +295,53 @@
       ctx.lineTo(tx - th * 0.14, ty - th * 0.55);
       ctx.lineTo(tx + th * 0.14, ty - th * 0.55);
       ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawMetallicPlatforms(time) {
+    const platforms = [
+      { x: 0, y: 245, w: 130, align: "left" },
+      { x: W - 130, y: 205, w: 130, align: "right" },
+    ];
+
+    for (const p of platforms) {
+      // Support struts
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(p.align === "left" ? p.x + 20 : p.x + p.w - 20, p.y + 18);
+      ctx.lineTo(p.align === "left" ? p.x + 10 : p.x + p.w - 10, p.y + 140);
+      ctx.moveTo(p.align === "left" ? p.x + p.w - 20 : p.x + 20, p.y + 18);
+      ctx.lineTo(p.align === "left" ? p.x + 65 : p.x + p.w - 65, p.y + 140);
+      ctx.stroke();
+
+      // Main metallic deck
+      const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 18);
+      deckGrad.addColorStop(0, "#94a3b8");
+      deckGrad.addColorStop(0.5, "#475569");
+      deckGrad.addColorStop(1, "#1e293b");
+      ctx.fillStyle = deckGrad;
+      ctx.fillRect(p.x, p.y, p.w, 18);
+
+      // Metallic safety railing
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - 16);
+      ctx.lineTo(p.x + p.w, p.y - 16);
+      for (let rx = p.x + 10; rx < p.x + p.w; rx += 22) {
+        ctx.moveTo(rx, p.y);
+        ctx.lineTo(rx, p.y - 16);
+      }
+      ctx.stroke();
+
+      // Station beacon light
+      const pulse = 0.6 + 0.4 * Math.sin(time * 3);
+      const bx = p.align === "left" ? p.x + p.w - 14 : p.x + 14;
+      ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(bx, p.y - 20, 4, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -409,10 +486,12 @@
     }
 
     drawSky(time);
+    drawClouds(dt);
     drawDistantHills();
     drawSnowyMountains();
     drawMist(dt);
     drawForegroundHills();
+    drawMetallicPlatforms(time);
 
     // Support pylons
     drawPylon(85, 205, 485, time);
