@@ -67,7 +67,28 @@
 
   // Level & game state (1: Guided Starter, 2: Advanced Challenge)
   let currentLevel = 1;
-  let gameState = "playing"; // "playing" | "won" | "lost"
+  let gameState = "menu"; // "menu" | "playing" | "won" | "lost"
+
+  const mainMenuEl = document.getElementById("main-menu");
+  const panelHowto = document.getElementById("panel-howto");
+  const panelControls = document.getElementById("panel-controls");
+
+  document.getElementById("btn-play").addEventListener("click", () => {
+    mainMenuEl.classList.add("hidden");
+    loadLevel(1);
+  });
+  document.getElementById("btn-howto").addEventListener("click", () => {
+    panelHowto.classList.toggle("hidden");
+    panelControls.classList.add("hidden");
+  });
+  document.getElementById("btn-controls").addEventListener("click", () => {
+    panelControls.classList.toggle("hidden");
+    panelHowto.classList.add("hidden");
+  });
+  document.getElementById("btn-restart").addEventListener("click", () => {
+    mainMenuEl.classList.add("hidden");
+    loadLevel(currentLevel);
+  });
 
   // Crosswind system state
   const crosswind = {
@@ -129,9 +150,9 @@
     reversalFlash = 0;
 
     if (levelNum === 1) {
-      platforms[2].rangeX = 90;  platforms[2].speed = 0.9;  platforms[2].conveyorSpeed = 45;
-      platforms[3].rangeX = 80;  platforms[3].speed = 0.8;  platforms[3].conveyorSpeed = -50;
-      platforms[4].rangeX = 90;  platforms[4].speed = 1.0;  platforms[4].conveyorSpeed = 50;
+      platforms[2].rangeX = 90; platforms[2].speed = 0.9; platforms[2].conveyorSpeed = 45;
+      platforms[3].rangeX = 80; platforms[3].speed = 0.8; platforms[3].conveyorSpeed = -50;
+      platforms[4].rangeX = 90; platforms[4].speed = 1.0; platforms[4].conveyorSpeed = 50;
 
       spectroscopes = [
         { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock", linkedTo: -1 },
@@ -154,6 +175,7 @@
   }
 
   loadLevel(1);
+  gameState = "menu";
 
   function getSpectroscopePos(s) {
     const p = platforms[s.platformIndex];
@@ -262,6 +284,10 @@
     }
     if (e.code === "KeyN" && !e.repeat) {
       loadLevel(currentLevel === 1 ? 2 : 1);
+    }
+    if (e.code === "Escape" && !e.repeat) {
+      const isHidden = mainMenuEl.classList.toggle("hidden");
+      gameState = isHidden ? "playing" : "menu";
     }
     if (e.key >= "1" && e.key <= "5") {
       selectBand(Number(e.key) - 1);

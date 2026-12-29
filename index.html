@@ -14,9 +14,40 @@
         <span class="dot"></span>
         GONDOLA SPECTROSCOPE
       </div>
-      <div class="step-badge">A/D: Move &nbsp;|&nbsp; Space: Jump &nbsp;|&nbsp; E: Interact &nbsp;|&nbsp; 1-5 / Click: Light Band &nbsp;|&nbsp; R: Restart</div>
+      <div class="step-badge">A/D: Move &nbsp;|&nbsp; Space: Jump &nbsp;|&nbsp; E: Interact &nbsp;|&nbsp; 1-5 / Click: Light Band &nbsp;|&nbsp; R: Restart &nbsp;|&nbsp; Esc: Menu</div>
     </div>
     <div id="band-selector" class="band-selector"></div>
+
+    <div id="main-menu" class="menu-overlay">
+      <div class="menu-card">
+        <div class="menu-eyebrow">ALPINE OPTICS PUZZLE</div>
+        <h1 class="menu-title">GONDOLA SPECTROSCOPE</h1>
+        <p class="menu-sub">Disperse light bands through cable-sheave spectroscopes to unlock elemental locks.</p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="menu-btn primary" type="button">Play Game</button>
+          <button id="btn-howto" class="menu-btn" type="button">How to Play</button>
+          <button id="btn-controls" class="menu-btn" type="button">Controls</button>
+          <button id="btn-restart" class="menu-btn" type="button">Restart Level</button>
+        </div>
+
+        <div id="panel-howto" class="menu-panel hidden">
+          <h3>How to Play</h3>
+          <p>Jump across moving conveyor platforms and ride gondolas to reach cable-sheave spectroscopes. Match each spectroscope's light band to its paired Elemental Lock's absorption line. Every 3rd activation reverses conveyor directions, and crosswind sways cables and jumps. Complete both levels to win!</p>
+        </div>
+
+        <div id="panel-controls" class="menu-panel hidden">
+          <h3>Controls</h3>
+          <ul>
+            <li><strong>A / D</strong> (or ← / →): Move left &amp; right</li>
+            <li><strong>Space</strong> (or W / ↑): Jump</li>
+            <li><strong>E</strong> or <strong>Click Spectroscope</strong>: Activate &amp; disperse light</li>
+            <li><strong>1–5</strong> or <strong>Bottom Bar</strong>: Select spectral band</li>
+            <li><strong>R</strong>: Instant level restart &nbsp;|&nbsp; <strong>N</strong>: Switch level &nbsp;|&nbsp; <strong>Esc</strong>: Menu</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </div>
   <script src="app.js"></script>
 </body>
