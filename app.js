@@ -46,6 +46,22 @@
     { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
   ];
 
+  // Crosswind system state
+  const crosswind = {
+    force: 0, // -1 (left) to +1 (right)
+    streaks: Array.from({ length: 22 }, () => ({
+      x: rand() * W,
+      y: 80 + rand() * (H * 0.65),
+      len: 40 + rand() * 70,
+      speed: 220 + rand() * 240,
+      alpha: 0.1 + rand() * 0.18,
+    })),
+  };
+
+  function updateCrosswind(time) {
+    crosswind.force = Math.sin(time * 0.45) * 0.65 + Math.sin(time * 1.15) * 0.35;
+  }
+
   // Spectrum matching & activation state
   let activationCount = 0;
   let platformDir = 1;
@@ -292,7 +308,9 @@
     const x = t * W;
     const baseLineY = line.y1 + (line.y2 - line.y1) * t;
     const catenary = Math.sin(t * Math.PI) * line.sag;
-    const windSway = Math.sin(time * line.swayFreq + t * 3.2) * line.swayAmp * Math.sin(t * Math.PI);
+    const windSway =
+      (Math.sin(time * line.swayFreq + t * 3.2) * line.swayAmp + crosswind.force * 12) *
+      Math.sin(t * Math.PI);
     return { x, y: baseLineY + catenary + windSway };
   }
 
@@ -542,6 +560,10 @@
         player.vx -= Math.sign(player.vx) * player.friction * dt;
       }
     }
+
+    // Crosswind effect on player movement & jumping accuracy
+    const windPush = player.grounded ? 75 : 260;
+    player.vx += crosswind.force * windPush * dt;
 
     // Jump
     if (keys.jump && player.grounded) {
@@ -1011,6 +1033,44 @@
     ctx.restore();
   }
 
+  function drawCrosswind(dt) {
+    const dir = crosswind.force >= 0 ? 1 : -1;
+    const strength = Math.abs(crosswind.force);
+
+    ctx.save();
+    for (const st of crosswind.streaks) {
+      st.x += dir * st.speed * (0.4 + strength * 0.9) * dt;
+      if (st.x > W + 100) st.x = -100;
+      if (st.x < -100) st.x = W + 100;
+
+      ctx.strokeStyle = `rgba(186, 230, 253, ${st.alpha * (0.35 + strength * 0.65)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y);
+      ctx.lineTo(st.x + dir * st.len * (0.5 + strength * 0.7), st.y + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Wind indicator pill
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 14, 28, 0.72)";
+    ctx.strokeStyle = strength > 0.65 ? "rgba(251, 191, 36, 0.65)" : "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(334, 52, 138, 26, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    const arrow = dir > 0 ? "→" : "←";
+    const pct = Math.round(strength * 100);
+    ctx.fillStyle = strength > 0.65 ? "#fde68a" : "#bae6fd";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Wind: ${arrow} ${pct}%`, 348, 69);
+    ctx.restore();
+  }
+
   function drawSnow(dt) {
     for (const f of snowflakes) {
       f.y += f.vy * dt;
@@ -1044,6 +1104,7 @@
     if (reversalFlash > 0) {
       reversalFlash = Math.max(0, reversalFlash - dt * 1.1);
     }
+    updateCrosswind(time);
     updatePlatforms(time);
     updatePlayer(dt);
     for (const g of gondolas) {
@@ -1078,6 +1139,7 @@
     }
 
     drawSnow(dt);
+    drawCrosswind(dt);
 
     requestAnimationFrame(frame);
   }
