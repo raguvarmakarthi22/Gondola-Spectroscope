@@ -37,6 +37,59 @@
     alpha: 0.25 + rand() * 0.55,
   }));
 
+  // Input state
+  const keys = { left: false, right: false, jump: false };
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+      keys.jump = true;
+      e.preventDefault();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") keys.jump = false;
+  });
+
+  // Platforms (static cliff stations + moving valley platforms)
+  const platforms = [
+    { x: 0, y: 245, w: 130, h: 18, type: "station", align: "left", dx: 0, dy: 0 },
+    { x: W - 130, y: 205, w: 130, h: 18, type: "station", align: "right", dx: 0, dy: 0 },
+    {
+      x: 240, y: 310, w: 140, h: 16, type: "moving",
+      baseX: 240, baseY: 310, rangeX: 110, rangeY: 18, speed: 1.1, phase: 0, dx: 0, dy: 0,
+    },
+    {
+      x: 560, y: 280, w: 150, h: 16, type: "moving",
+      baseX: 560, baseY: 280, rangeX: 90, rangeY: 26, speed: 0.9, phase: 1.8, dx: 0, dy: 0,
+    },
+    {
+      x: 890, y: 245, w: 140, h: 16, type: "moving",
+      baseX: 890, baseY: 245, rangeX: 100, rangeY: 16, speed: 1.25, phase: 3.4, dx: 0, dy: 0,
+    },
+  ];
+
+  // Playable character
+  const player = {
+    x: 46,
+    y: 190,
+    w: 26,
+    h: 40,
+    vx: 0,
+    vy: 0,
+    speed: 260,
+    accel: 1800,
+    friction: 1600,
+    jumpForce: -520,
+    gravity: 1350,
+    grounded: false,
+    facing: 1,
+    walkCycle: 0,
+    standingOn: null,
+  };
+
   // Animated clouds
   const clouds = Array.from({ length: 8 }, (_, i) => ({
     x: rand() * W,
@@ -299,51 +352,213 @@
     }
   }
 
-  function drawMetallicPlatforms(time) {
-    const platforms = [
-      { x: 0, y: 245, w: 130, align: "left" },
-      { x: W - 130, y: 205, w: 130, align: "right" },
-    ];
-
+  function updatePlatforms(time) {
     for (const p of platforms) {
-      // Support struts
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(p.align === "left" ? p.x + 20 : p.x + p.w - 20, p.y + 18);
-      ctx.lineTo(p.align === "left" ? p.x + 10 : p.x + p.w - 10, p.y + 140);
-      ctx.moveTo(p.align === "left" ? p.x + p.w - 20 : p.x + 20, p.y + 18);
-      ctx.lineTo(p.align === "left" ? p.x + 65 : p.x + p.w - 65, p.y + 140);
-      ctx.stroke();
+      if (p.type === "moving") {
+        const prevX = p.x;
+        const prevY = p.y;
+        p.x = p.baseX + Math.sin(time * p.speed + p.phase) * p.rangeX;
+        p.y = p.baseY + Math.cos(time * p.speed * 0.8 + p.phase) * p.rangeY;
+        p.dx = p.x - prevX;
+        p.dy = p.y - prevY;
+      } else {
+        p.dx = 0;
+        p.dy = 0;
+      }
+    }
+  }
+
+  function updatePlayer(dt) {
+    // Carry player with moving platform
+    if (player.grounded && player.standingOn) {
+      player.x += player.standingOn.dx;
+      player.y += player.standingOn.dy;
+    }
+
+    // Horizontal movement with smooth acceleration/friction
+    const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (moveDir !== 0) {
+      player.facing = moveDir;
+      player.vx += moveDir * player.accel * dt;
+      if (Math.abs(player.vx) > player.speed) {
+        player.vx = moveDir * player.speed;
+      }
+    } else {
+      if (Math.abs(player.vx) <= player.friction * dt) {
+        player.vx = 0;
+      } else {
+        player.vx -= Math.sign(player.vx) * player.friction * dt;
+      }
+    }
+
+    // Jump
+    if (keys.jump && player.grounded) {
+      player.vy = player.jumpForce;
+      player.grounded = false;
+      player.standingOn = null;
+    }
+
+    // Gravity
+    player.vy += player.gravity * dt;
+    if (player.vy > 850) player.vy = 850;
+
+    const prevBottom = player.y + player.h;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Screen horizontal bounds
+    if (player.x < 0) {
+      player.x = 0;
+      player.vx = 0;
+    }
+    if (player.x + player.w > W) {
+      player.x = W - player.w;
+      player.vx = 0;
+    }
+
+    // Platform collision detection (top-surface landing)
+    player.grounded = false;
+    player.standingOn = null;
+
+    if (player.vy >= 0) {
+      const currBottom = player.y + player.h;
+      for (const p of platforms) {
+        const withinX = player.x + player.w > p.x + 2 && player.x < p.x + p.w - 2;
+        const crossedTop = prevBottom <= p.y + 8 && currBottom >= p.y;
+        if (withinX && crossedTop) {
+          player.y = p.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          player.standingOn = p;
+          break;
+        }
+      }
+    }
+
+    // Respawn on left station if fallen below valley
+    if (player.y > H + 60) {
+      player.x = 46;
+      player.y = 190;
+      player.vx = 0;
+      player.vy = 0;
+      player.grounded = false;
+      player.standingOn = null;
+    }
+
+    // Walk animation cycle
+    if (player.grounded && Math.abs(player.vx) > 15) {
+      player.walkCycle += Math.abs(player.vx) * dt * 0.06;
+    } else {
+      player.walkCycle = 0;
+    }
+  }
+
+  function drawMetallicPlatforms(time) {
+    for (const p of platforms) {
+      if (p.type === "station") {
+        // Support struts
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(p.align === "left" ? p.x + 20 : p.x + p.w - 20, p.y + 18);
+        ctx.lineTo(p.align === "left" ? p.x + 10 : p.x + p.w - 10, p.y + 140);
+        ctx.moveTo(p.align === "left" ? p.x + p.w - 20 : p.x + 20, p.y + 18);
+        ctx.lineTo(p.align === "left" ? p.x + 65 : p.x + p.w - 65, p.y + 140);
+        ctx.stroke();
+      } else {
+        // Glowing thruster / suspension under-glow for moving platforms
+        const glow = ctx.createRadialGradient(p.x + p.w / 2, p.y + 16, 4, p.x + p.w / 2, p.y + 16, 52);
+        glow.addColorStop(0, "rgba(56, 189, 248, 0.35)");
+        glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x + p.w / 2, p.y + 16, 52, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Main metallic deck
-      const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 18);
+      const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
       deckGrad.addColorStop(0, "#94a3b8");
       deckGrad.addColorStop(0.5, "#475569");
       deckGrad.addColorStop(1, "#1e293b");
       ctx.fillStyle = deckGrad;
-      ctx.fillRect(p.x, p.y, p.w, 18);
-
-      // Metallic safety railing
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 16);
-      ctx.lineTo(p.x + p.w, p.y - 16);
-      for (let rx = p.x + 10; rx < p.x + p.w; rx += 22) {
-        ctx.moveTo(rx, p.y);
-        ctx.lineTo(rx, p.y - 16);
-      }
-      ctx.stroke();
-
-      // Station beacon light
-      const pulse = 0.6 + 0.4 * Math.sin(time * 3);
-      const bx = p.align === "left" ? p.x + p.w - 14 : p.x + 14;
-      ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
-      ctx.beginPath();
-      ctx.arc(bx, p.y - 20, 4, 0, Math.PI * 2);
+      ctx.roundRect(p.x, p.y, p.w, p.h, 4);
       ctx.fill();
+
+      // Metallic safety railing on stations
+      if (p.type === "station") {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - 16);
+        ctx.lineTo(p.x + p.w, p.y - 16);
+        for (let rx = p.x + 10; rx < p.x + p.w; rx += 22) {
+          ctx.moveTo(rx, p.y);
+          ctx.lineTo(rx, p.y - 16);
+        }
+        ctx.stroke();
+
+        // Station beacon light
+        const pulse = 0.6 + 0.4 * Math.sin(time * 3);
+        const bx = p.align === "left" ? p.x + p.w - 14 : p.x + 14;
+        ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(bx, p.y - 20, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+  }
+
+  function drawPlayer() {
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+    const legSwing = player.grounded ? Math.sin(player.walkCycle) * 5 : 4;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(player.facing, 1);
+
+    // Legs
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4, 8);
+    ctx.lineTo(-4 - legSwing, 19);
+    ctx.moveTo(4, 8);
+    ctx.lineTo(4 + legSwing, 19);
+    ctx.stroke();
+
+    // Spectroscope backpack
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.roundRect(-14, -7, 7, 16, 3);
+    ctx.fill();
+    ctx.fillStyle = "#f472b6";
+    ctx.beginPath();
+    ctx.arc(-10.5, -2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Torso (alpine suit)
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.roundRect(-8, -9, 16, 19, 5);
+    ctx.fill();
+
+    // Head & helmet
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.arc(0, -14, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing visor
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(1, -17, 7, 5, 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawPylon(x, topY, baseY, time) {
@@ -478,7 +693,9 @@
     lastTime = now;
     const time = now / 1000;
 
-    // Update gondolas
+    // Update platforms, player, and gondolas
+    updatePlatforms(time);
+    updatePlayer(dt);
     for (const g of gondolas) {
       g.t += g.speed * g.dir * dt;
       if (g.t > 1.06) g.t = -0.06;
@@ -492,6 +709,7 @@
     drawMist(dt);
     drawForegroundHills();
     drawMetallicPlatforms(time);
+    drawPlayer();
 
     // Support pylons
     drawPylon(85, 205, 485, time);
