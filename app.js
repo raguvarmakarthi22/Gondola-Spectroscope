@@ -46,11 +46,11 @@
     { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
   ];
 
-  // Interactive cable-sheave spectroscopes
+  // Interactive cable-sheave spectroscopes & paired elemental locks
   const spectroscopes = [
-    { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetAngle: 0, angle: 0, beam: 0.35 },
-    { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 2, targetAngle: 0, angle: 0, beam: 0.35 },
-    { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35 },
+    { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock" },
+    { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 2, targetBandIndex: 1, targetAngle: 0, angle: 0, beam: 0.35, element: "Na-Lock" },
+    { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 3, targetBandIndex: 4, targetAngle: 0, angle: 0, beam: 0.35, element: "H-Lock" },
   ];
 
   function getSpectroscopePos(s) {
@@ -691,6 +691,52 @@
         ctx.textAlign = "center";
         ctx.fillText(`[E] ${band.name} (${band.wavelength})`, pos.x, pos.y - 28);
       }
+
+      // Elemental Lock with absorption-line pattern above each spectroscope
+      const targetBand = spectralBands[s.targetBandIndex];
+      const unlocked = s.bandIndex === s.targetBandIndex;
+      const lockX = pos.x - 24;
+      const lockY = pos.y - 72;
+
+      ctx.save();
+      ctx.fillStyle = unlocked ? "rgba(16, 185, 129, 0.22)" : "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = unlocked ? "#34d399" : targetBand.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(lockX, lockY, 48, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Absorption-line spectrum bar
+      ctx.fillStyle = "#090d1f";
+      ctx.fillRect(lockX + 5, lockY + 12, 38, 6);
+      ctx.fillStyle = targetBand.color;
+      ctx.fillRect(lockX + 5 + s.targetBandIndex * 7, lockY + 12, 4, 6);
+
+      // Lock label
+      ctx.fillStyle = unlocked ? "#6ee7b7" : "#e2e8f0";
+      ctx.font = "600 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(unlocked ? "UNLOCKED" : s.element, pos.x, lockY + 9);
+      ctx.restore();
+    }
+
+    // Victory banner when all elemental locks are unlocked
+    const unlockedCount = spectroscopes.filter((s) => s.bandIndex === s.targetBandIndex).length;
+    if (unlockedCount === spectroscopes.length) {
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 165, 56, 330, 32, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ecfdf5";
+      ctx.font = "700 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ALL ELEMENTAL LOCKS UNLOCKED!", W / 2, 77);
+      ctx.restore();
     }
   }
 
