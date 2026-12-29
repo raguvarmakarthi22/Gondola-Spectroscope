@@ -46,6 +46,27 @@
     { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
   ];
 
+  // Spectrum matching & activation state
+  let activationCount = 0;
+  let platformDir = 1;
+
+  function evaluateSpectrumMatches() {
+    let matchedCount = 0;
+    for (const s of spectroscopes) {
+      s.unlocked = s.bandIndex === s.targetBandIndex;
+      if (s.unlocked) matchedCount++;
+    }
+    return matchedCount;
+  }
+
+  function registerActivation() {
+    activationCount++;
+    if (activationCount % 3 === 0) {
+      platformDir *= -1;
+    }
+    evaluateSpectrumMatches();
+  }
+
   // Interactive cable-sheave spectroscopes & paired elemental locks
   const spectroscopes = [
     { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock" },
@@ -77,6 +98,7 @@
       nearest.bandIndex = (nearest.bandIndex + 1) % spectralBands.length;
       nearest.targetAngle += Math.PI / 3;
       nearest.beam = 1;
+      registerActivation();
     }
   }
 
@@ -123,6 +145,7 @@
         s.bandIndex = activeBandIndex;
         s.targetAngle += Math.PI / 3;
         s.beam = 1;
+        registerActivation();
         break;
       }
     }
@@ -147,6 +170,9 @@
     for (const s of spectroscopes) {
       s.beam = 0.35;
     }
+    activationCount = 0;
+    platformDir = 1;
+    evaluateSpectrumMatches();
   }
 
   window.addEventListener("keydown", (e) => {
@@ -477,8 +503,8 @@
       if (p.type === "moving") {
         const prevX = p.x;
         const prevY = p.y;
-        p.x = p.baseX + Math.sin(time * p.speed + p.phase) * p.rangeX;
-        p.y = p.baseY + Math.cos(time * p.speed * 0.8 + p.phase) * p.rangeY;
+        p.x = p.baseX + Math.sin(time * p.speed * platformDir + p.phase) * p.rangeX;
+        p.y = p.baseY + Math.cos(time * p.speed * 0.8 * platformDir + p.phase) * p.rangeY;
         p.dx = p.x - prevX;
         p.dy = p.y - prevY;
       } else {
@@ -721,9 +747,25 @@
       ctx.restore();
     }
 
+    // Spectrum Match & Activation HUD
+    const matchedCount = evaluateSpectrumMatches();
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 14, 28, 0.72)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(16, 52, 260, 26, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = matchedCount === spectroscopes.length ? "#6ee7b7" : "#e2e8f0";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textAlign = "left";
+    const revIn = 3 - (activationCount % 3);
+    ctx.fillText(`Locks: ${matchedCount}/${spectroscopes.length}  |  Activations: ${activationCount} (Rev in ${revIn})`, 28, 69);
+    ctx.restore();
+
     // Victory banner when all elemental locks are unlocked
-    const unlockedCount = spectroscopes.filter((s) => s.bandIndex === s.targetBandIndex).length;
-    if (unlockedCount === spectroscopes.length) {
+    if (matchedCount === spectroscopes.length) {
       ctx.save();
       ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
       ctx.strokeStyle = "#34d399";
