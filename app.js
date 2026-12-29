@@ -46,6 +46,25 @@
     { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
   ];
 
+  // Collision helpers
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function circleRectOverlap(cx, cy, r, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  // Environment obstacles (ice/rock spires on stations)
+  const obstacles = [
+    { x: 14, y: 223, w: 16, h: 22 },
+    { x: W - 30, y: 183, w: 16, h: 22 },
+  ];
+
   // Level state (1: Guided Starter, 2: Advanced Challenge)
   let currentLevel = 1;
 
@@ -624,7 +643,7 @@
       player.vx = 0;
     }
 
-    // Platform collision detection (top-surface landing)
+    // Platform & conveyor collision detection (top-surface landing)
     player.grounded = false;
     player.standingOn = null;
 
@@ -640,6 +659,46 @@
           player.standingOn = p;
           break;
         }
+      }
+
+      // Gondola cabin roof collision (rideable gondolas)
+      if (!player.grounded) {
+        const timeNow = performance.now() / 1000;
+        for (const g of gondolas) {
+          const line = cableLines[g.lineIndex];
+          const gp = getCablePoint(line, g.t, timeNow);
+          const gw = 46 * g.scale;
+          const gx = gp.x - gw / 2;
+          const gy = gp.y + 26 * g.scale;
+          const withinX = player.x + player.w > gx + 2 && player.x < gx + gw - 2;
+          const crossedTop = prevBottom <= gy + 10 && currBottom >= gy;
+          if (withinX && crossedTop) {
+            player.y = gy - player.h;
+            player.vy = 0;
+            player.grounded = true;
+            break;
+          }
+        }
+      }
+    }
+
+    // Cable-sheave spectroscope housing collision (circle vs AABB)
+    for (const s of spectroscopes) {
+      const pos = getSpectroscopePos(s);
+      if (circleRectOverlap(pos.x, pos.y, 12, player)) {
+        const pushDir = player.x + player.w / 2 < pos.x ? -1 : 1;
+        player.x += pushDir * 2.5;
+        player.vx = pushDir * 90;
+      }
+    }
+
+    // Environment obstacle collision (AABB knockback)
+    for (const obs of obstacles) {
+      if (rectsOverlap(player, obs)) {
+        const pushDir = player.x + player.w / 2 < obs.x + obs.w / 2 ? -1 : 1;
+        player.x += pushDir * 6;
+        player.vx = pushDir * 140;
+        player.vy = -180;
       }
     }
 
@@ -732,6 +791,21 @@
         ctx.arc(bx, p.y - 20, 4, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+  }
+
+  function drawObstacles() {
+    for (const obs of obstacles) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(obs.x + obs.w / 2, obs.y);
+      ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
+      ctx.lineTo(obs.x, obs.y + obs.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
   }
 
@@ -1202,6 +1276,7 @@
     drawMist(dt);
     drawForegroundHills();
     drawMetallicPlatforms(time);
+    drawObstacles();
     drawSpectroscopes(dt);
     drawPlayerLightBeam();
     drawPlayer();
