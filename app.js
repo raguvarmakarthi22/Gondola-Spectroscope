@@ -46,6 +46,9 @@
     { name: "H-Delta", wavelength: "410 nm", color: "#a855f7", glow: "rgba(168, 85, 247, 0.45)" },
   ];
 
+  // Level state (1: Guided Starter, 2: Advanced Challenge)
+  let currentLevel = 1;
+
   // Crosswind system state
   const crosswind = {
     force: 0, // -1 (left) to +1 (right)
@@ -59,8 +62,9 @@
   };
 
   function updateCrosswind(time) {
-    // Level 1: calm mountain tramway with gentle breeze
-    crosswind.force = (Math.sin(time * 0.45) * 0.65 + Math.sin(time * 1.15) * 0.35) * 0.25;
+    // Level 1: calm breeze (0.25x); Level 2: stronger crosswind gusts (1.0x)
+    const scale = currentLevel === 1 ? 0.25 : 1.0;
+    crosswind.force = (Math.sin(time * 0.45) * 0.65 + Math.sin(time * 1.15) * 0.35) * scale;
   }
 
   // Spectrum matching & activation state
@@ -87,11 +91,48 @@
   }
 
   // Interactive cable-sheave spectroscopes & paired elemental locks
-  const spectroscopes = [
-    { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock" },
-    { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 2, targetBandIndex: 1, targetAngle: 0, angle: 0, beam: 0.35, element: "Na-Lock" },
-    { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 3, targetBandIndex: 4, targetAngle: 0, angle: 0, beam: 0.35, element: "H-Lock" },
-  ];
+  let spectroscopes = [];
+
+  function loadLevel(levelNum) {
+    currentLevel = levelNum;
+    player.x = 46;
+    player.y = 190;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.standingOn = null;
+    player.facing = 1;
+    interactPulse = 0;
+    activationCount = 0;
+    platformDir = 1;
+    reversalFlash = 0;
+
+    if (levelNum === 1) {
+      platforms[2].rangeX = 90;  platforms[2].speed = 0.9;  platforms[2].conveyorSpeed = 45;
+      platforms[3].rangeX = 80;  platforms[3].speed = 0.8;  platforms[3].conveyorSpeed = -50;
+      platforms[4].rangeX = 90;  platforms[4].speed = 1.0;  platforms[4].conveyorSpeed = 50;
+
+      spectroscopes = [
+        { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock", linkedTo: -1 },
+        { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 2, targetBandIndex: 1, targetAngle: 0, angle: 0, beam: 0.35, element: "Na-Lock", linkedTo: -1 },
+        { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 3, targetBandIndex: 4, targetAngle: 0, angle: 0, beam: 0.35, element: "H-Lock", linkedTo: -1 },
+      ];
+    } else {
+      platforms[2].rangeX = 125; platforms[2].speed = 1.35; platforms[2].conveyorSpeed = 75;
+      platforms[3].rangeX = 110; platforms[3].speed = 1.15; platforms[3].conveyorSpeed = -85;
+      platforms[4].rangeX = 120; platforms[4].speed = 1.45; platforms[4].conveyorSpeed = 80;
+
+      spectroscopes = [
+        { platformIndex: 0, offsetX: 95, offsetY: -26, bandIndex: 0, targetBandIndex: 3, targetAngle: 0, angle: 0, beam: 0.35, element: "He-Lock", linkedTo: 1 },
+        { platformIndex: 2, offsetX: 70, offsetY: -26, bandIndex: 1, targetBandIndex: 2, targetAngle: 0, angle: 0, beam: 0.35, element: "Mg-Lock", linkedTo: 2 },
+        { platformIndex: 3, offsetX: 75, offsetY: -26, bandIndex: 4, targetBandIndex: 1, targetAngle: 0, angle: 0, beam: 0.35, element: "Na-Lock", linkedTo: -1 },
+        { platformIndex: 1, offsetX: 35, offsetY: -26, bandIndex: 2, targetBandIndex: 4, targetAngle: 0, angle: 0, beam: 0.35, element: "H-Lock", linkedTo: -1 },
+      ];
+    }
+    evaluateSpectrumMatches();
+  }
+
+  loadLevel(1);
 
   function getSpectroscopePos(s) {
     const p = platforms[s.platformIndex];
@@ -117,6 +158,12 @@
       nearest.bandIndex = (nearest.bandIndex + 1) % spectralBands.length;
       nearest.targetAngle += Math.PI / 3;
       nearest.beam = 1;
+      if (nearest.linkedTo >= 0 && spectroscopes[nearest.linkedTo]) {
+        const linked = spectroscopes[nearest.linkedTo];
+        linked.bandIndex = (linked.bandIndex + 1) % spectralBands.length;
+        linked.targetAngle += Math.PI / 3;
+        linked.beam = 0.85;
+      }
       registerActivation();
     }
   }
@@ -175,24 +222,7 @@
   let interactPulse = 0;
 
   function restartScene() {
-    player.x = 46;
-    player.y = 190;
-    player.vx = 0;
-    player.vy = 0;
-    player.grounded = false;
-    player.standingOn = null;
-    player.facing = 1;
-    interactPulse = 0;
-    spectroscopes[0].bandIndex = 0;
-    spectroscopes[1].bandIndex = 2;
-    spectroscopes[2].bandIndex = 3;
-    for (const s of spectroscopes) {
-      s.beam = 0.35;
-    }
-    activationCount = 0;
-    platformDir = 1;
-    reversalFlash = 0;
-    evaluateSpectrumMatches();
+    loadLevel(currentLevel);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -208,6 +238,9 @@
     }
     if (e.code === "KeyR" && !e.repeat) {
       restartScene();
+    }
+    if (e.code === "KeyN" && !e.repeat) {
+      loadLevel(currentLevel === 1 ? 2 : 1);
     }
     if (e.key >= "1" && e.key <= "5") {
       selectBand(Number(e.key) - 1);
@@ -793,6 +826,23 @@
       ctx.restore();
     }
 
+    // Draw interconnected spectroscope link lines
+    for (const s of spectroscopes) {
+      if (s.linkedTo >= 0 && spectroscopes[s.linkedTo]) {
+        const p1 = getSpectroscopePos(s);
+        const p2 = getSpectroscopePos(spectroscopes[s.linkedTo]);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Spectrum Match & 3rd-Activation Counter HUD
     const matchedCount = evaluateSpectrumMatches();
     ctx.save();
@@ -821,13 +871,21 @@
       ctx.restore();
     }
 
-    // Level 1 Guided Starter Instructions
-    let guideText = "Level 1: Walk to He-Lock (A/D) and press [E] or click to match H-Beta (Cyan).";
-    if (spectroscopes[0].unlocked && matchedCount < spectroscopes.length) {
-      guideText = "Great! Jump across the conveyor platforms (Space) to match Na-Lock & H-Lock.";
-    }
-    if (matchedCount === spectroscopes.length) {
-      guideText = "Level 1 Complete! All Elemental Locks unlocked. Press [R] to replay.";
+    // Level Guided / Challenge Instructions
+    let guideText = "";
+    if (currentLevel === 1) {
+      guideText = "Level 1: Walk to He-Lock (A/D) and press [E] or click to match H-Beta (Cyan).";
+      if (spectroscopes[0].unlocked && matchedCount < spectroscopes.length) {
+        guideText = "Great! Jump across the conveyor platforms (Space) to match Na-Lock & H-Lock.";
+      }
+      if (matchedCount === spectroscopes.length) {
+        guideText = "Level 1 Complete! Press [N] for Level 2 (Advanced) or [R] to replay.";
+      }
+    } else {
+      guideText = "Level 2 (Advanced): Strong crosswind & linked spectroscopes! Match all 4 locks.";
+      if (matchedCount === spectroscopes.length) {
+        guideText = "Level 2 Complete! Master of the Gondola Spectroscope! Press [R] or [N].";
+      }
     }
 
     ctx.save();
