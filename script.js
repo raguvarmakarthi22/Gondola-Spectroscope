@@ -266,6 +266,14 @@
   }
 
   window.addEventListener("keydown", (e) => {
+    if (
+      gameState === "menu" &&
+      (e.code === "KeyA" || e.code === "KeyD" || e.code === "ArrowLeft" || e.code === "ArrowRight" ||
+       e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp")
+    ) {
+      mainMenuEl.classList.add("hidden");
+      gameState = "playing";
+    }
     if (e.code === "KeyA" || e.code === "ArrowLeft") keys.left = true;
     if (e.code === "KeyD" || e.code === "ArrowRight") keys.right = true;
     if (e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp") {
