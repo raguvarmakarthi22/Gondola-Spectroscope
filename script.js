@@ -310,16 +310,16 @@
     { x: 0, y: 245, w: 130, h: 18, type: "station", align: "left", dx: 0, dy: 0, conveyorSpeed: 0 },
     { x: W - 130, y: 205, w: 130, h: 18, type: "station", align: "right", dx: 0, dy: 0, conveyorSpeed: 0 },
     {
-      x: 240, y: 310, w: 140, h: 16, type: "moving",
-      baseX: 240, baseY: 310, rangeX: 110, rangeY: 18, speed: 1.1, phase: 0, dx: 0, dy: 0, conveyorSpeed: 55,
+      x: 210, y: 300, w: 185, h: 16, type: "moving",
+      baseX: 210, baseY: 300, rangeX: 70, rangeY: 10, speed: 0.7, phase: 0, dx: 0, dy: 0, conveyorSpeed: 35,
     },
     {
-      x: 560, y: 280, w: 150, h: 16, type: "moving",
-      baseX: 560, baseY: 280, rangeX: 90, rangeY: 26, speed: 0.9, phase: 1.8, dx: 0, dy: 0, conveyorSpeed: -60,
+      x: 540, y: 275, w: 195, h: 16, type: "moving",
+      baseX: 540, baseY: 275, rangeX: 60, rangeY: 12, speed: 0.6, phase: 1.8, dx: 0, dy: 0, conveyorSpeed: -35,
     },
     {
-      x: 890, y: 245, w: 140, h: 16, type: "moving",
-      baseX: 890, baseY: 245, rangeX: 100, rangeY: 16, speed: 1.25, phase: 3.4, dx: 0, dy: 0, conveyorSpeed: 65,
+      x: 870, y: 245, w: 185, h: 16, type: "moving",
+      baseX: 870, baseY: 245, rangeX: 70, rangeY: 10, speed: 0.75, phase: 3.4, dx: 0, dy: 0, conveyorSpeed: 35,
     },
   ];
 
@@ -334,7 +334,7 @@
     speed: 260,
     accel: 1800,
     friction: 1600,
-    jumpForce: -520,
+    jumpForce: -560,
     gravity: 1350,
     grounded: false,
     facing: 1,
@@ -648,8 +648,8 @@
       }
     }
 
-    // Crosswind effect on player movement & jumping accuracy
-    const windPush = player.grounded ? 75 : 260;
+    // Gentle crosswind effect on player movement & jumping
+    const windPush = player.grounded ? 25 : 90;
     player.vx += crosswind.force * windPush * dt;
 
     // Jump
