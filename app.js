@@ -80,6 +80,54 @@
     }
   }
 
+  // Active light band & mouse aiming state
+  let activeBandIndex = 0;
+  const mouse = { x: W * 0.5, y: H * 0.4, active: false, pulse: 0 };
+
+  const bandSelectorEl = document.getElementById("band-selector");
+  const bandButtons = spectralBands.map((band, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "band-btn" + (idx === activeBandIndex ? " active" : "");
+    btn.innerHTML = `<span class="band-swatch" style="background:${band.color};box-shadow:0 0 8px ${band.color}"></span>[${idx + 1}] ${band.name}`;
+    btn.addEventListener("click", () => selectBand(idx));
+    bandSelectorEl.appendChild(btn);
+    return btn;
+  });
+
+  function selectBand(idx) {
+    activeBandIndex = idx;
+    bandButtons.forEach((btn, i) => {
+      btn.classList.toggle("active", i === activeBandIndex);
+    });
+  }
+
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * W;
+    mouse.y = ((e.clientY - rect.top) / rect.height) * H;
+    mouse.active = true;
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * W;
+    mouse.y = ((e.clientY - rect.top) / rect.height) * H;
+    mouse.active = true;
+    mouse.pulse = 1;
+
+    // If clicking near a spectroscope, tune it to the selected light band
+    for (const s of spectroscopes) {
+      const pos = getSpectroscopePos(s);
+      if (Math.hypot(mouse.x - pos.x, mouse.y - pos.y) < 42) {
+        s.bandIndex = activeBandIndex;
+        s.targetAngle += Math.PI / 3;
+        s.beam = 1;
+        break;
+      }
+    }
+  });
+
   // Input state
   const keys = { left: false, right: false, jump: false };
   let interactPulse = 0;
@@ -114,6 +162,9 @@
     }
     if (e.code === "KeyR" && !e.repeat) {
       restartScene();
+    }
+    if (e.key >= "1" && e.key <= "5") {
+      selectBand(Number(e.key) - 1);
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -643,6 +694,30 @@
     }
   }
 
+  function drawPlayerLightBeam() {
+    if (!mouse.active) return;
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h / 2 - 4;
+    const band = spectralBands[activeBandIndex];
+    const angle = Math.atan2(mouse.y - py, mouse.x - px);
+    const len = 190 + mouse.pulse * 70;
+    const spread = 0.14;
+
+    ctx.save();
+    const grad = ctx.createLinearGradient(px, py, px + Math.cos(angle) * len, py + Math.sin(angle) * len);
+    grad.addColorStop(0, band.glow);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.42 + mouse.pulse * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + Math.cos(angle - spread) * len, py + Math.sin(angle - spread) * len);
+    ctx.lineTo(px + Math.cos(angle + spread) * len, py + Math.sin(angle + spread) * len);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawPlayer() {
     const cx = player.x + player.w / 2;
     const cy = player.y + player.h / 2;
@@ -841,6 +916,9 @@
     if (interactPulse > 0) {
       interactPulse = Math.max(0, interactPulse - dt * 2.4);
     }
+    if (mouse.pulse > 0) {
+      mouse.pulse = Math.max(0, mouse.pulse - dt * 2.8);
+    }
     updatePlatforms(time);
     updatePlayer(dt);
     for (const g of gondolas) {
@@ -857,6 +935,7 @@
     drawForegroundHills();
     drawMetallicPlatforms(time);
     drawSpectroscopes(dt);
+    drawPlayerLightBeam();
     drawPlayer();
 
     // Support pylons
