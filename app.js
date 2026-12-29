@@ -49,6 +49,7 @@
   // Spectrum matching & activation state
   let activationCount = 0;
   let platformDir = 1;
+  let reversalFlash = 0;
 
   function evaluateSpectrumMatches() {
     let matchedCount = 0;
@@ -63,6 +64,7 @@
     activationCount++;
     if (activationCount % 3 === 0) {
       platformDir *= -1;
+      reversalFlash = 1;
     }
     evaluateSpectrumMatches();
   }
@@ -172,6 +174,7 @@
     }
     activationCount = 0;
     platformDir = 1;
+    reversalFlash = 0;
     evaluateSpectrumMatches();
   }
 
@@ -767,22 +770,33 @@
       ctx.restore();
     }
 
-    // Spectrum Match & Activation HUD
+    // Spectrum Match & 3rd-Activation Counter HUD
     const matchedCount = evaluateSpectrumMatches();
     ctx.save();
-    ctx.fillStyle = "rgba(10, 14, 28, 0.72)";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-    ctx.lineWidth = 1;
+    ctx.fillStyle = reversalFlash > 0 ? "rgba(244, 114, 182, 0.28)" : "rgba(10, 14, 28, 0.72)";
+    ctx.strokeStyle = reversalFlash > 0 ? "#f472b6" : "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(16, 52, 260, 26, 999);
+    ctx.roundRect(16, 52, 310, 26, 999);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = matchedCount === spectroscopes.length ? "#6ee7b7" : "#e2e8f0";
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "left";
-    const revIn = 3 - (activationCount % 3);
-    ctx.fillText(`Locks: ${matchedCount}/${spectroscopes.length}  |  Activations: ${activationCount} (Rev in ${revIn})`, 28, 69);
+    const cyclePos = activationCount % 3;
+    const pips = [0, 1, 2].map((i) => (i < cyclePos ? "●" : "○")).join(" ");
+    const dirLabel = platformDir > 0 ? "FWD" : "REV";
+    ctx.fillText(`Locks: ${matchedCount}/${spectroscopes.length}  |  3rd-Act: ${pips} (${dirLabel})`, 28, 69);
     ctx.restore();
+
+    if (reversalFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(244, 114, 182, ${reversalFlash})`;
+      ctx.font = "700 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("3RD ACTIVATION — CONVEYORS REVERSED!", W / 2, 102);
+      ctx.restore();
+    }
 
     // Victory banner when all elemental locks are unlocked
     if (matchedCount === spectroscopes.length) {
@@ -1026,6 +1040,9 @@
     }
     if (mouse.pulse > 0) {
       mouse.pulse = Math.max(0, mouse.pulse - dt * 2.8);
+    }
+    if (reversalFlash > 0) {
+      reversalFlash = Math.max(0, reversalFlash - dt * 1.1);
     }
     updatePlatforms(time);
     updatePlayer(dt);
