@@ -822,19 +822,34 @@
       const pos = getSpectroscopePos(s);
       const band = spectralBands[s.bandIndex];
 
-      // Dispersed spectral light beam
+      // Glowing spectral light beam + rainbow light dispersion fan
       ctx.save();
-      const beamGrad = ctx.createLinearGradient(pos.x, pos.y, pos.x + 150, pos.y - 90);
+      ctx.globalCompositeOperation = "lighter";
+      const beamGrad = ctx.createLinearGradient(pos.x, pos.y, pos.x + 160, pos.y - 100);
       beamGrad.addColorStop(0, band.glow);
       beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = beamGrad;
       ctx.beginPath();
       ctx.moveTo(pos.x, pos.y);
-      ctx.lineTo(pos.x + 150, pos.y - 115);
-      ctx.lineTo(pos.x + 170, pos.y - 45);
+      ctx.lineTo(pos.x + 160, pos.y - 125);
+      ctx.lineTo(pos.x + 180, pos.y - 45);
       ctx.closePath();
       ctx.globalAlpha = s.beam;
       ctx.fill();
+
+      // Rainbow dispersion rays fanning out from prism
+      for (let rIdx = 0; rIdx < spectralBands.length; rIdx++) {
+        const rBand = spectralBands[rIdx];
+        const rayAngle = -0.85 + rIdx * 0.14;
+        const rayLen = 110 + s.beam * 55;
+        ctx.strokeStyle = rBand.color;
+        ctx.lineWidth = rIdx === s.bandIndex ? 2.6 : 1.2;
+        ctx.globalAlpha = rIdx === s.bandIndex ? s.beam * 0.85 : s.beam * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        ctx.lineTo(pos.x + Math.cos(rayAngle) * rayLen, pos.y + Math.sin(rayAngle) * rayLen);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Sheave housing & prism wheel
@@ -897,6 +912,21 @@
       ctx.font = "600 9px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(unlocked ? "UNLOCKED" : s.element, pos.x, lockY + 9);
+
+      // Sparkling particles around unlocked elemental locks
+      if (unlocked) {
+        const tNow = performance.now() / 1000;
+        for (let sp = 0; sp < 4; sp++) {
+          const ang = tNow * 2.4 + sp * (Math.PI / 2);
+          const sx = pos.x + Math.cos(ang) * 26;
+          const sy = lockY + 11 + Math.sin(ang) * 12;
+          const tw = 0.5 + 0.5 * Math.sin(tNow * 6 + sp);
+          ctx.fillStyle = `rgba(110, 231, 183, ${tw})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
     }
 
