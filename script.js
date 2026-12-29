@@ -174,9 +174,6 @@
     evaluateSpectrumMatches();
   }
 
-  loadLevel(1);
-  gameState = "menu";
-
   function getSpectroscopePos(s) {
     const p = platforms[s.platformIndex];
     return { x: p.x + s.offsetX, y: p.y + s.offsetY };
@@ -1412,8 +1409,12 @@
       ctx.restore();
     }
 
-    requestAnimationFrame(frame);
+    loadLevel(1);
+  gameState = "menu";
+  requestAnimationFrame(frame);
   }
 
+  loadLevel(1);
+  gameState = "menu";
   requestAnimationFrame(frame);
 })();
