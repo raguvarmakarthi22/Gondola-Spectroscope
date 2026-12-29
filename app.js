@@ -917,23 +917,41 @@
       }
     }
 
-    // Spectrum Match & 3rd-Activation Counter HUD
+    // Unified HUD Interface: Level, Activation Count, Remaining Locks, Selected Band, Wind Strength
     const matchedCount = evaluateSpectrumMatches();
+    const remainingLocks = spectroscopes.length - matchedCount;
+    const activeBand = spectralBands[activeBandIndex];
+    const cyclePos = activationCount % 3;
+    const pips = [0, 1, 2].map((i) => (i < cyclePos ? "●" : "○")).join("");
+    const dirLabel = platformDir > 0 ? "FWD" : "REV";
+
     ctx.save();
-    ctx.fillStyle = reversalFlash > 0 ? "rgba(244, 114, 182, 0.28)" : "rgba(10, 14, 28, 0.72)";
+    ctx.fillStyle = reversalFlash > 0 ? "rgba(244, 114, 182, 0.28)" : "rgba(10, 14, 28, 0.78)";
     ctx.strokeStyle = reversalFlash > 0 ? "#f472b6" : "rgba(255, 255, 255, 0.16)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(16, 52, 310, 26, 999);
+    ctx.roundRect(16, 52, 540, 28, 999);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = matchedCount === spectroscopes.length ? "#6ee7b7" : "#e2e8f0";
+
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "left";
-    const cyclePos = activationCount % 3;
-    const pips = [0, 1, 2].map((i) => (i < cyclePos ? "●" : "○")).join(" ");
-    const dirLabel = platformDir > 0 ? "FWD" : "REV";
-    ctx.fillText(`Locks: ${matchedCount}/${spectroscopes.length}  |  3rd-Act: ${pips} (${dirLabel})`, 28, 69);
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillText(`LVL ${currentLevel}`, 28, 70);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(`|  Acts: ${activationCount} [${pips}] ${dirLabel}`, 68, 70);
+
+    ctx.fillStyle = remainingLocks === 0 ? "#6ee7b7" : "#fde68a";
+    ctx.fillText(`|  Remaining Locks: ${remainingLocks}`, 225, 70);
+
+    // Selected spectral band swatch + name
+    ctx.fillStyle = activeBand.color;
+    ctx.beginPath();
+    ctx.arc(376, 66, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(`${activeBand.name}`, 386, 70);
     ctx.restore();
 
     if (reversalFlash > 0) {
@@ -1214,7 +1232,7 @@
     ctx.strokeStyle = strength > 0.65 ? "rgba(251, 191, 36, 0.65)" : "rgba(255, 255, 255, 0.16)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(334, 52, 138, 26, 999);
+    ctx.roundRect(568, 52, 128, 28, 999);
     ctx.fill();
     ctx.stroke();
 
@@ -1223,7 +1241,7 @@
     ctx.fillStyle = strength > 0.65 ? "#fde68a" : "#bae6fd";
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(`Wind: ${arrow} ${pct}%`, 348, 69);
+    ctx.fillText(`Wind: ${arrow} ${pct}%`, 582, 70);
     ctx.restore();
   }
 
