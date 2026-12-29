@@ -285,7 +285,7 @@
       keys.jump = true;
       e.preventDefault();
     }
-    if (e.code === "KeyE" && !e.repeat) {
+    if ((e.code === "KeyE" || e.key === "e" || e.key === "E") && !e.repeat) {
       interactPulse = 1;
       triggerSpectroscopeInteract();
     }
