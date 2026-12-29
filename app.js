@@ -59,7 +59,8 @@
   };
 
   function updateCrosswind(time) {
-    crosswind.force = Math.sin(time * 0.45) * 0.65 + Math.sin(time * 1.15) * 0.35;
+    // Level 1: calm mountain tramway with gentle breeze
+    crosswind.force = (Math.sin(time * 0.45) * 0.65 + Math.sin(time * 1.15) * 0.35) * 0.25;
   }
 
   // Spectrum matching & activation state
@@ -819,6 +820,29 @@
       ctx.fillText("3RD ACTIVATION — CONVEYORS REVERSED!", W / 2, 102);
       ctx.restore();
     }
+
+    // Level 1 Guided Starter Instructions
+    let guideText = "Level 1: Walk to He-Lock (A/D) and press [E] or click to match H-Beta (Cyan).";
+    if (spectroscopes[0].unlocked && matchedCount < spectroscopes.length) {
+      guideText = "Great! Jump across the conveyor platforms (Space) to match Na-Lock & H-Lock.";
+    }
+    if (matchedCount === spectroscopes.length) {
+      guideText = "Level 1 Complete! All Elemental Locks unlocked. Press [R] to replay.";
+    }
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 14, 28, 0.78)";
+    ctx.strokeStyle = matchedCount === spectroscopes.length ? "#34d399" : "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 270, H - 72, 540, 26, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = matchedCount === spectroscopes.length ? "#6ee7b7" : "#e0f2fe";
+    ctx.font = "600 11.5px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(guideText, W / 2, H - 55);
+    ctx.restore();
 
     // Victory banner when all elemental locks are unlocked
     if (matchedCount === spectroscopes.length) {
