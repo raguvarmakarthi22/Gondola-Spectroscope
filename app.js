@@ -39,18 +39,37 @@
 
   // Input state
   const keys = { left: false, right: false, jump: false };
+  let interactPulse = 0;
+
+  function restartScene() {
+    player.x = 46;
+    player.y = 190;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.standingOn = null;
+    player.facing = 1;
+    interactPulse = 0;
+  }
+
   window.addEventListener("keydown", (e) => {
-    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
-    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
-    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+    if (e.code === "KeyA" || e.code === "ArrowLeft") keys.left = true;
+    if (e.code === "KeyD" || e.code === "ArrowRight") keys.right = true;
+    if (e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp") {
       keys.jump = true;
       e.preventDefault();
     }
+    if (e.code === "KeyE" && !e.repeat) {
+      interactPulse = 1;
+    }
+    if (e.code === "KeyR" && !e.repeat) {
+      restartScene();
+    }
   });
   window.addEventListener("keyup", (e) => {
-    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
-    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
-    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") keys.jump = false;
+    if (e.code === "KeyA" || e.code === "ArrowLeft") keys.left = false;
+    if (e.code === "KeyD" || e.code === "ArrowRight") keys.right = false;
+    if (e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp") keys.jump = false;
   });
 
   // Platforms (static cliff stations + moving valley platforms)
@@ -559,6 +578,17 @@
     ctx.fill();
 
     ctx.restore();
+
+    // Spectroscope interaction pulse ring when pressing E
+    if (interactPulse > 0) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${interactPulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 + (1 - interactPulse) * 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawPylon(x, topY, baseY, time) {
@@ -694,6 +724,9 @@
     const time = now / 1000;
 
     // Update platforms, player, and gondolas
+    if (interactPulse > 0) {
+      interactPulse = Math.max(0, interactPulse - dt * 2.4);
+    }
     updatePlatforms(time);
     updatePlayer(dt);
     for (const g of gondolas) {
