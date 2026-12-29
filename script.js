@@ -238,6 +238,7 @@
   });
 
   canvas.addEventListener("mousedown", (e) => {
+    window.focus();
     const rect = canvas.getBoundingClientRect();
     mouse.x = ((e.clientX - rect.left) / rect.width) * W;
     mouse.y = ((e.clientY - rect.top) / rect.height) * H;
